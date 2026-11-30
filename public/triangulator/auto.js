@@ -3,8 +3,8 @@
 // WebAssembly, see wasm/).
 //
 // This script builds on script.js and uses its globals: `triangles`,
-// `partialTriangle`, `originalImageData`, `history`, `BulkUpdateCommand`,
-// `calculateAverageColor`, `draw` and `showNotification`.
+// `partialTriangle`, the `hovered*` variables, `originalImageData`, `history`,
+// `BulkUpdateCommand`, `calculateAverageColor`, `draw` and `showNotification`.
 
 (() => {
     'use strict';
@@ -24,10 +24,20 @@
     const progressBar = document.getElementById('autoProgressBar');
     const stopBtn = document.getElementById('autoStopBtn');
 
-    /** The run in progress: { worker, previous } or null. */
+    /** The run in progress: { worker, image, previous, partial } or null. */
     let run = null;
 
     const isDialogOpen = () => dialog.style.display === 'block';
+
+    /** Makes everything on the page except `active` unreachable by keyboard,
+     *  pointer and screen readers, so focus stays in the dialog or the progress
+     *  panel. Call with no argument to undo. */
+    function setOnlyActive(active) {
+        for (const element of document.body.children) {
+            if (element.id === 'notification' || element.tagName === 'SCRIPT') continue;
+            element.inert = Boolean(active) && element !== active;
+        }
+    }
 
     function openDialog() {
         if (run) return;
@@ -37,12 +47,14 @@
         }
         replaceNote.hidden = triangles.length === 0;
         dialog.style.display = 'block';
+        setOnlyActive(dialog);
         countInput.focus();
         countInput.select();
     }
 
     function closeDialog() {
         dialog.style.display = 'none';
+        setOnlyActive(null);
         openBtn.focus();
     }
 
@@ -75,29 +87,41 @@
         progressBar.value = Math.round(fraction * 100);
     }
 
-    /** Ends the current run and restores the mesh that was there before it. */
-    function finish() {
+    /** Ends the current run. With `restore`, brings back the mesh and the
+     *  half-built triangle that were there before it. */
+    function finish({ restore }) {
         run.worker.terminate();
-        triangles = run.previous;
+        if (restore) {
+            triangles = run.previous;
+            partialTriangle = run.partial;
+        }
         run = null;
         overlay.style.display = 'none';
+        setOnlyActive(null);
         openBtn.focus();
     }
 
     function fail(message) {
-        finish();
+        finish({ restore: true });
         draw();
         showNotification(message);
     }
 
     function cancel() {
         if (!run) return;
-        finish();
+        finish({ restore: true });
         draw();
     }
 
     function handleMessage({ data: message }) {
         if (!run) return;
+        // A new image was opened meanwhile: script.js already reset the mesh and
+        // the history for it, so this result and the old mesh no longer apply.
+        if (originalImageData !== run.image) {
+            finish({ restore: false });
+            draw();
+            return;
+        }
         if (message.type === 'progress') {
             setProgress(message.fraction);
             if (message.vertices) {
@@ -106,12 +130,21 @@
             }
         } else if (message.type === 'done') {
             const mesh = buildTriangles(message.vertices, message.triangles, calculateAverageColor);
-            finish();
+            // restore first: BulkUpdateCommand records the current mesh as its undo state
+            finish({ restore: true });
+            // the half-built triangle may use vertices of the replaced mesh
+            partialTriangle = [];
             // one history entry, so a single undo brings back the previous mesh
             history.execute(new BulkUpdateCommand({ triangles: mesh }));
         } else if (message.type === 'error') {
-            fail(`Auto-triangulation failed: ${message.message}.`);
+            fail(`Auto-triangulation failed: ${String(message.message).replace(/\.+$/, '')}.`);
         }
+    }
+
+    function startFailedMessage() {
+        return location.protocol === 'file:'
+            ? 'Auto-triangulation could not start. The page must be opened from a web server, not from a file.'
+            : 'Auto-triangulation could not start. This browser may not support it, or a file failed to load.';
     }
 
     function start(options) {
@@ -119,20 +152,27 @@
         try {
             worker = new Worker('auto-worker.js', { type: 'module' });
         } catch (error) {
-            showNotification('Auto-triangulation is not supported in this browser.');
+            showNotification(startFailedMessage());
             return;
         }
-        run = { worker, previous: triangles };
+        run = { worker, image: originalImageData, previous: triangles, partial: partialTriangle };
+        // the previews replace the mesh, so nothing of the old one may stay selected
         partialTriangle = [];
+        hoveredEdge = null;
+        hoveredTriangle = null;
+        hoveredVertex = null;
         worker.onmessage = handleMessage;
-        // fires when the worker script or the WebAssembly module cannot be loaded,
-        // for example when the page is opened from a file instead of a web server
+        // fires when the worker script or the WebAssembly module cannot be loaded:
+        // the page was opened from a file, the browser does not support module
+        // workers, or a file failed to download
         worker.onerror = (event) => {
             event.preventDefault();
-            if (run) fail('Auto-triangulation could not start. The page must be opened from a web server.');
+            if (!run) return;
+            fail(startFailedMessage());
         };
         setProgress(0);
         overlay.style.display = 'flex';
+        setOnlyActive(overlay);
         stopBtn.focus();
 
         const { width, height, data } = originalImageData;
