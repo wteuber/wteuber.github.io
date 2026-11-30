@@ -2,9 +2,9 @@
 layout: post
 title: "A Watercolour River That Paints Itself as You Scroll"
 subtitle: A digital art experiment, a web page that runs in a circle. A watercolour river flows from a glacier to the sea and comes back as a cloud, painted by code as you scroll.
-cover-img: /assets/img/2026-11-29-river-returns/cover-dark.jpg
-thumbnail-img: /assets/img/2026-11-29-river-returns/thumbnail.jpg
-share-img: /assets/img/2026-11-29-river-returns/share.jpg
+cover-img: /assets/img/2026-11-30-river-returns/cover-dark.jpg
+thumbnail-img: /assets/img/2026-11-30-river-returns/thumbnail.jpg
+share-img: /assets/img/2026-11-30-river-returns/share.jpg
 tags: [kids, animation, webgl, claude-code]
 author: Wolfgang Teuber
 ref: river-returns
@@ -15,7 +15,7 @@ ref: river-returns
 The River Returns opens in your browser and works on a computer, a phone or a tablet. Scroll slowly. The words come in English and German, with a switch in the top right corner.
 
 {% include river-returns.html
-   img="/assets/img/2026-11-29-river-returns/glacier-en.jpg"
+   img="/assets/img/2026-11-30-river-returns/glacier-en.jpg"
    alt="Watercolour glacier: three pale blue peaks, a thin stream running down from the ice, and the text of the Glacier scene"
    label="Open The River Returns" %}
 
@@ -40,6 +40,6 @@ I built it with Claude Code over two weeks. For each change I made a test page w
 So scroll slowly, and stay for the moment the clouds over the peaks become the beginning again.
 
 {% include river-returns.html
-   img="/assets/img/2026-11-29-river-returns/share.jpg"
+   img="/assets/img/2026-11-30-river-returns/share.jpg"
    alt="The river's delta flowing into a teal sea under a warm watercolour sun, with gulls and a shoal of fish"
    label="Follow the water" %}

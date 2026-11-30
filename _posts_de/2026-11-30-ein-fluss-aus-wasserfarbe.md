@@ -1,9 +1,9 @@
 ---
 title: "Ein Fluss aus Wasserfarbe: Er malt sich selbst, während du scrollst"
 subtitle: Eine Webseite, die im Kreis läuft. Ein Fluss aus Wasserfarbe fließt vom Gletscher ins Meer und kehrt als Wolke zurück, beim Scrollen Strich für Strich von Code gemalt. Ein digitales Kunstexperiment.
-cover-img: /assets/img/2026-11-29-river-returns/cover-dark.jpg
-thumbnail-img: /assets/img/2026-11-29-river-returns/thumbnail.jpg
-share-img: /assets/img/2026-11-29-river-returns/share.jpg
+cover-img: /assets/img/2026-11-30-river-returns/cover-dark.jpg
+thumbnail-img: /assets/img/2026-11-30-river-returns/thumbnail.jpg
+share-img: /assets/img/2026-11-30-river-returns/share.jpg
 tags: [kids, animation, webgl, claude-code]
 author: Wolfgang Teuber
 ref: river-returns
@@ -14,7 +14,7 @@ ref: river-returns
 „Der Kreislauf des Wassers“ öffnet sich im Browser und funktioniert auf dem Computer genauso wie auf Handy und Tablet. Scroll langsam. Die Texte gibt es auf Deutsch und Englisch, umschalten kannst du oben rechts.
 
 {% include river-returns.html
-   img="/assets/img/2026-11-29-river-returns/glacier-de.jpg"
+   img="/assets/img/2026-11-30-river-returns/glacier-de.jpg"
    alt="Gletscher in Wasserfarbe: drei hellblaue Gipfel, ein dünner Bach fließt vom Eis herab, daneben der Text der Szene Gletscher"
    label="Den Kreislauf des Wassers öffnen" %}
 
@@ -39,6 +39,6 @@ Gebaut habe ich es mit Claude Code in zwei Wochen. Für jede Änderung gab es ei
 Also: Scroll langsam, und bleib bis zu dem Moment, in dem die Wolken über den Gipfeln wieder zum Anfang werden.
 
 {% include river-returns.html
-   img="/assets/img/2026-11-29-river-returns/share.jpg"
+   img="/assets/img/2026-11-30-river-returns/share.jpg"
    alt="Das Delta des Flusses mündet unter einer warmen Sonne in ein türkisfarbenes Meer, mit Möwen und einem Fischschwarm"
    label="Folge dem Wasser" %}
