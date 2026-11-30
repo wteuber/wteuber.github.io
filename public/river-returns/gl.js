@@ -220,8 +220,14 @@ const Paint = (() => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     t.w = src.width; t.h = src.height;
-    texBytes += src.width * src.height * 4 * (mip ? 1.33 : 1);
+    texBytes += (t.bytes = src.width * src.height * 4 * (mip ? 1.33 : 1));
     return t;
+  }
+  // give a texture (or a time map's) back, for art that is rebuilt
+  function free(t) {
+    if (!t) return;
+    texBytes -= t.bytes || 0;
+    gl.deleteTexture(t);
   }
   // "always revealed": a 1x1 time map at minus infinity
   function tm1(v) {
@@ -365,6 +371,7 @@ const Paint = (() => {
       gl.deleteTexture(tex);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    out.bytes = pw * ph * 4; // counted above; free() takes it off again
     return { tex: out, base: t0, end: t1, soft, pw, ph };
   }
 
@@ -557,7 +564,7 @@ const Paint = (() => {
         bind(G); gl.clearColor(0, 0, 0, 0);
         bb = [Infinity, Infinity, -Infinity, -Infinity];
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        // clear lazily: only if something is drawn
+        // cleared every frame, also when nothing ends up drawn
         gl.clear(gl.COLOR_BUFFER_BIT);
         list(L.items); flush();
         if (bb[0] > bb[2]) { bb = null; continue; } // nothing on screen
@@ -577,7 +584,7 @@ const Paint = (() => {
   }
 
   return {
-    gl, canvas, floatRT, MAXTEX, Node, texFrom, timeMap, resize, frame,
+    gl, canvas, floatRT, MAXTEX, Node, texFrom, free, timeMap, resize, frame,
     setScale(k) { renderScale = k; },
     tmFailures: () => tmFailures,
     stats: () => ({ drawCalls, quads, texMB: +(texBytes / 1048576).toFixed(1), px: canvas.width + "x" + canvas.height }),

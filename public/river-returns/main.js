@@ -69,7 +69,7 @@ function bakeTo(s, x, y, w, h, inner, res) {
   res = fitRes(w, h, res);
   const W = Math.max(1, Math.round(w * res)), H = Math.max(1, Math.round(h * res));
   const xml = `<svg xmlns="${NS}" viewBox="${x} ${y} ${w} ${h}" width="${W}" height="${H}">${inner}</svg>`;
-  rasterize(xml, W, H).then((c) => { if (c) { s.tex = Paint.texFrom(c); dirty = true; } });
+  rasterize(xml, W, H).then((c) => { if (c && !s.gone) { s.tex = Paint.texFrom(c); dirty = true; } });
   return s;
 }
 function bakeBox(s, b, filterIds, res) {
@@ -1008,7 +1008,14 @@ function cloudPuff(x, y, rx, ry, row) {
 }
 let MISTS = [], cloudView = null;
 function makeClouds() {
-  MISTS.forEach(({ w }) => { const i = LY.mist.indexOf(w.s); if (i >= 0) LY.mist.splice(i, 1); });
+  // a rebuild (the screen changed shape): drop the old clouds and free their
+  // textures now, instead of leaving that to the garbage collector
+  MISTS.forEach(({ w: { s } }) => {
+    const i = LY.mist.indexOf(s); if (i >= 0) LY.mist.splice(i, 1);
+    s.gone = true; // a bake still under way must not give it a texture
+    Paint.free(s.tex); if (s.tm) Paint.free(s.tm.tex);
+    s.tex = s.tm = null;
+  });
   MISTS = []; CR = rng(23);
   const V = (cloudView = mistView()), n = Math.max(1, Math.round(SEAM.puffs));
   for (const row of [0, 1]) {
@@ -1024,11 +1031,14 @@ function makeClouds() {
 }
 makeClouds();
 for (let i = 0; i < 156; i++) R(); // the six old mist washes drew 156 numbers: keep later shapes (the suns) as they were
-let mistTweens = [];
+let mistTweens = [], mistWashN = -1;
 // across the seam (100 = 0) a cloud is fully painted until it thins
 const seamTime = (t) => (t < 50 ? t + 100 : t);
 function buildMist() {
   mistTweens.forEach((t) => tl.remove(t)); mistTweens = [];
+  // the brush strokes are seeded by a running count: start from the same
+  // count on every rebuild, so the same screen always gets the same clouds
+  if (mistWashN < 0) mistWashN = washN; else washN = mistWashN;
   const before = new Set(tl.getChildren(false, true, true)), M = MIST;
   let k = [0, 0];
   MISTS.forEach((m, i) => {
@@ -1509,10 +1519,15 @@ beat(".cloud", 90.5, 94);
 
 /* ---------- words painted with ink (tuned in experiment 16) ---------- */
 const inkLines = [...document.querySelectorAll(".beat > :not(.glow)")];
-const canInk = "filter" in CanvasRenderingContext2D.prototype;
+// Painting needs canvas filters (not in Safari) and the font's ascent (not in
+// Firefox before 116); without either the plain words stay.
+const canInk = "filter" in CanvasRenderingContext2D.prototype && "fontBoundingBoxAscent" in TextMetrics.prototype;
 function splitWords() {
   if (canInk) inkLines.forEach((e) => {
-    e.innerHTML = e.textContent.trim().split(/\s+/).map((w) => `<span class="w">${w}</span>`).join(" ");
+    e.replaceChildren(...e.textContent.trim().split(/\s+/).flatMap((w, i) => {
+      const sp = document.createElement("span"); sp.className = "w"; sp.textContent = w;
+      return i ? [" ", sp] : [sp];
+    }));
   });
 }
 // English or German (../game-lang.js, words.js): a switch puts the new words
@@ -1619,7 +1634,16 @@ function render() {
 
 /* ---------- scroll -> unbounded progress -> timeline ---------- */
 const START = 0.006;
-let target = START, current = START, drawn = -1, glide = 0, paused = false;
+// After a reload for a lost WebGL context (see below) the piece opens where
+// the reader was. The place is used once; the time stays, to limit reloads.
+const RESUME = "river-returns:resume";
+let resume = null;
+try {
+  resume = JSON.parse(sessionStorage.getItem(RESUME));
+  if (resume && "pos" in resume) sessionStorage.setItem(RESUME, JSON.stringify({ at: resume.at }));
+} catch (e) { /* no storage: start at the beginning */ }
+const START0 = resume && Number.isFinite(resume.pos) ? resume.pos : START;
+let target = START0, current = START0, drawn = -1, glide = 0, paused = false;
 const hint = $(".hint");
 const wrap01 = gsap.utils.wrap(0, 1);
 
@@ -1684,7 +1708,18 @@ if (ScrollTrigger.isTouch === 1) {
   ScrollTrigger.addEventListener("refresh", () => { place(); refreshing = false; });
 }
 window.addEventListener("resize", layout);
-Paint.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); location.reload(); });
+// A lost context (phones drop it when the tab is in the background) takes
+// every texture with it: reload, and open at the same place. Not twice within
+// ten seconds, so a device that keeps losing it does not reload for ever.
+Paint.canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  try {
+    const last = JSON.parse(sessionStorage.getItem(RESUME));
+    if (last && Date.now() - last.at < 10000) return;
+    sessionStorage.setItem(RESUME, JSON.stringify({ pos: wrap01(target), at: Date.now() }));
+  } catch (err) { /* no storage: reload from the beginning */ }
+  location.reload();
+});
 
 // handle for the console and the HUD: river.seek(0.4)
 window.river = {
