@@ -545,10 +545,12 @@ let snowFlakes;
   });
 }
 function snowAt(t) {
-  t = Math.min(t, 100); // the snow tween ends at 100 (the timeline runs on a little: the peaks)
-  const S = SEAM, a = S.snowFrom - 100, b = S.snowTo;
+  // The lap is the whole timeline, which runs on past 100 while the peaks are
+  // painted (to 102.55): measure from its true end, so the snow keeps falling
+  // until the seam and goes on from there without a jump.
+  const S = SEAM, D = tl.duration(), a = S.snowFrom - D, b = S.snowTo;
   const on = t >= S.snowFrom || t <= b;
-  const s = t >= 50 ? t - 100 : t;
+  const s = t >= 50 ? t - D : t;
   const V = mistView();
   for (const f of snowFlakes) {
     if (!on) { f.s.alpha = 0; continue; }
