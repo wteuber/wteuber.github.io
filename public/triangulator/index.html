@@ -47,6 +47,15 @@
 
         <div class="separator"></div>
 
+        <button id="autoTriangulateBtn" class="toolbar-btn" title="Auto-Triangulation" aria-haspopup="dialog">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                    d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z" />
+            </svg>
+        </button>
+
+        <div class="separator"></div>
+
         <button id="undoBtn" class="toolbar-btn" title="Undo (Ctrl+Z)">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M0 0h24v24H0z" fill="none" />
@@ -306,6 +315,15 @@
                 <li><strong>Reset:</strong> Remove all triangles from the canvas.</li>
             </ul>
 
+            <h3>Auto-Triangulation</h3>
+            <ul>
+                <li><strong>Auto-Triangulation:</strong> Generates a mesh for the loaded image. Choose roughly how
+                    many triangles you want and whether to leave the background empty. The result replaces the
+                    current mesh as a single step, so one undo restores what you had.</li>
+                <li><strong>Cancel:</strong> Press <code>Esc</code> or the Cancel button while it is running.</li>
+                <li>The generated mesh is an ordinary mesh: move vertices, remove triangles or add your own.</li>
+            </ul>
+
             <h3>Navigation</h3>
             <ul>
                 <li><strong>Pan:</strong> Click and drag the canvas with the left mouse button, or use a two-finger
@@ -358,7 +376,39 @@
         </div>
     </div>
 
+    <div id="autoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="autoModalTitle">
+        <div class="modal-content modal-small">
+            <span class="close-btn" aria-hidden="true">&times;</span>
+            <h2 id="autoModalTitle">Auto-Triangulation</h2>
+            <p>Builds a triangle mesh for the loaded image. You can refine the result by hand afterwards.</p>
+            <form id="autoForm" novalidate>
+                <label class="field" for="autoTriangleCount">
+                    <span>Triangles (approximate)</span>
+                    <input type="number" id="autoTriangleCount" min="8" max="50000" step="1" value="1500" required>
+                </label>
+                <label class="field field-check" for="autoRemoveBackground">
+                    <input type="checkbox" id="autoRemoveBackground">
+                    <span>Remove background (triangulate only the subject)</span>
+                </label>
+                <p id="autoReplaceNote" class="note" hidden>This replaces the current mesh. Undo brings it back.</p>
+                <div class="dialog-actions">
+                    <button type="button" id="autoCancelBtn" class="btn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Triangulate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="autoOverlay" role="status" aria-live="polite">
+        <div class="progress-panel">
+            <span id="autoProgressLabel">Triangulating…</span>
+            <progress id="autoProgressBar" max="100" value="0" aria-labelledby="autoProgressLabel"></progress>
+            <button type="button" id="autoStopBtn" class="btn">Cancel</button>
+        </div>
+    </div>
+
     <script src="script.js"></script>
+    <script src="auto.js"></script>
 </body>
 
 </html>
