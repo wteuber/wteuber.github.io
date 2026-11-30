@@ -1,0 +1,40 @@
+{% comment %}
+  A picture from The River Returns (/public/river-returns/), linked to the piece.
+  Params: img, alt (the picture), caption (optional, below it),
+          label (optional: adds a button under the picture with this text).
+  The page's language is added as ?lang=, so the piece opens with its words in it.
+  A click on the picture or the button sends the same play_game event as the games.
+{% endcomment %}
+{%- include i18n.html -%}
+{%- capture rr_url -%}{{ '/public/river-returns/' | relative_url }}?lang={{ lang }}{%- endcapture -%}
+{% unless river_returns_assets %}{% assign river_returns_assets = true %}
+<style>
+.rr{margin:1.6rem auto 2.2rem;text-align:center}
+.rr__pic{display:block;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgb(0 0 0 / .12),0 6px 18px rgb(40 60 80 / .12)}
+.rr__pic img{display:block;width:100%;height:auto;margin:0}
+.rr__cap{margin:.6rem 0 0;font-size:.9rem;font-style:italic;color:#6b6f73}
+body.page-dark-mode .rr__cap{color:#9aa4af}
+.rr__go{
+  display:inline-block;margin-top:1rem;padding:.55em 1.5em;border-radius:999px;
+  background:#3d6470;color:#f6f0e3 !important;text-decoration:none !important;
+  font-size:1.05rem;letter-spacing:.02em;box-shadow:0 2px 6px rgb(30 50 60 / .25);transition:background .15s,transform .15s;
+}
+.rr__go:hover{background:#2f515c;transform:translateY(-1px)}
+.rr__go:focus-visible,.rr__pic:focus-visible{outline:3px dashed #8c8c8c;outline-offset:4px}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.rr a').forEach(function (a) {
+    function track(e) {
+      if ((e.type === 'click' || e.button === 1) && window.gtag) gtag('event', 'play_game', { game: 'river-returns', link_url: a.href });
+    }
+    a.addEventListener('click', track); a.addEventListener('auxclick', track);
+  });
+});
+</script>
+{% endunless %}
+<figure class="rr">
+  <a class="rr__pic" href="{{ rr_url }}" target="_blank" rel="noopener"><img src="{{ include.img | relative_url }}" alt="{{ include.alt }}" loading="lazy"></a>
+  {%- if include.caption %}<figcaption class="rr__cap">{{ include.caption }}</figcaption>{% endif %}
+  {%- if include.label %}<a class="rr__go" href="{{ rr_url }}" target="_blank" rel="noopener">{{ include.label }}</a>{% endif %}
+</figure>

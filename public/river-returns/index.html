@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HNQ41FEKY5"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-HNQ41FEKY5');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A watercolour river that paints itself as you scroll: from a glacier to the sea and back as a cloud. The water cycle for children aged 6 to 10, in English and German.">
+<meta name="theme-color" content="#f6f0e3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f6f0e3'/%3E%3Cpath d='M32 9C24 22 17 31 17 40a15 15 0 0 0 30 0c0-9-7-18-15-31z' fill='%233d6470' fill-opacity='.85'/%3E%3C/svg%3E">
+<title>The River Returns</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="spacer"></div>
+
+<main class="stage">
+  <canvas class="gl" aria-hidden="true"></canvas>
+
+  <div class="copy">
+    <p class="hint" data-t="hint">scroll to follow the water</p>
+
+    <section class="beat glacier at-bl">
+      <span class="glow"></span>
+      <span class="label" data-t="glacier-label">Glacier</span>
+      <span class="ln" data-t="glacier-1">Snow falls on the mountain, year after year,</span>
+      <span class="ln" data-t="glacier-2">and gets pressed into ice.</span>
+      <span class="ln" data-t="glacier-3">This river of ice creeps downhill,</span>
+      <span class="ln" data-t="glacier-4">slower than a snail.</span>
+      <span class="ln" data-t="glacier-5">Where the sun warms it, it melts,</span>
+      <span class="ln" data-t="glacier-6">drop by drop.</span>
+    </section>
+    <section class="beat stream at-br">
+      <span class="glow"></span>
+      <span class="label" data-t="stream-label">Stream</span>
+      <span class="ln" data-t="stream-1">The drops join into a stream.</span>
+      <span class="ln" data-t="stream-2">Water always runs downhill,</span>
+      <span class="ln" data-t="stream-3">looking for the lowest way.</span>
+      <span class="ln" data-t="stream-4">Where it flows, plants can grow:</span>
+      <span class="ln" data-t="stream-5">flowers and trees drink from the wet ground.</span>
+    </section>
+    <section class="beat valley at-bl">
+      <span class="glow"></span>
+      <span class="label" data-t="valley-label">Valley</span>
+      <span class="ln" data-t="valley-1">The river rolls pebbles and sand along.</span>
+      <span class="ln" data-t="valley-2">Over many years it carves its own valley,</span>
+      <span class="ln" data-t="valley-3">bend by bend.</span>
+      <span class="ln" data-t="valley-4">Deer come down to drink:</span>
+      <span class="ln" data-t="valley-5">every animal needs water to live.</span>
+      <span class="ln" data-t="valley-6">People settle by rivers too:</span>
+      <span class="ln" data-t="valley-7">the water turns the mill wheel that grinds their grain.</span>
+    </section>
+    <section class="beat delta at-tr">
+      <span class="glow"></span>
+      <span class="label" data-t="delta-label">Delta</span>
+      <span class="ln" data-t="delta-1">Near the sea the river slows down.</span>
+      <span class="ln" data-t="delta-2">It drops its sand and splits into many arms.</span>
+      <span class="ln" data-t="delta-3">The new land it builds is called a delta.</span>
+      <span class="ln" data-t="delta-4">Herons wade in its shallow water, hunting fish.</span>
+    </section>
+    <section class="beat sea at-tl">
+      <span class="glow"></span>
+      <span class="label" data-t="sea-label">Sea</span>
+      <span class="ln" data-t="sea-1">Every river ends in the sea.</span>
+      <span class="ln" data-t="sea-2">River water is fresh, but the sea is salty:</span>
+      <span class="ln" data-t="sea-3">rivers carry tiny bits of salt from the rocks,</span>
+      <span class="ln" data-t="sea-4">and the salt stays behind.</span>
+      <span class="ln" data-t="sea-5">Fish live in rivers and in the sea:</span>
+      <span class="ln" data-t="sea-6">some need fresh water, some need salt.</span>
+    </section>
+    <section class="beat sun at-tl">
+      <span class="glow"></span>
+      <span class="label" data-t="sun-label">Sun</span>
+      <span class="ln" data-t="sun-1">The sun warms the sea.</span>
+      <span class="ln" data-t="sun-2">Some water turns into vapour,</span>
+      <span class="ln" data-t="sun-3">a gas too fine to see,</span>
+      <span class="ln" data-t="sun-4">and floats up into the sky.</span>
+    </section>
+    <section class="beat cloud at-tr">
+      <span class="glow"></span>
+      <span class="label" data-t="cloud-label">Cloud</span>
+      <span class="ln" data-t="cloud-1">High up it is cold,</span>
+      <span class="ln" data-t="cloud-2">so the vapour turns back into tiny drops: a cloud.</span>
+      <span class="ln" data-t="cloud-3">The wind carries it to the mountains,</span>
+      <span class="ln" data-t="cloud-4">where it falls as snow…</span>
+      <span class="ln" data-t="cloud-5">and the journey begins again.</span>
+    </section>
+  </div>
+
+  <div class="lang" role="group" aria-label="Language" data-ta="lang"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="de" lang="de">DE</button></div>
+</main>
+
+<!-- shared filters and gradients (gradients are added by main.js) -->
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- far washes: very wet, feathered -->
+    <filter id="f-soft" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <!-- clouds: billowy edge, lumpy density inside, fine grain (main.js sets the texture amount) -->
+    <filter id="f-cloud" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="31" result="n"/>
+      <feDisplacementMap id="cl-edge" in="SourceGraphic" in2="n" scale="66" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="7" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="32" result="m"/>
+      <feColorMatrix id="cl-density" in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.3 0 0 0 0.35" result="ma"/>
+      <feComposite in="b" in2="ma" operator="in" result="c"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="33" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.9 0 0 0 0.6" result="ga"/>
+      <feComposite in="c" in2="ga" operator="in"/>
+    </filter>
+    <!-- small painted things (animals): a slightly wobbly wash edge -->
+    <filter id="f-small" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="0.35"/>
+    </filter>
+    <!-- near washes: wobbly wet edge, granulating pigment -->
+    <filter id="f-crisp" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="55" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.4" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" seed="5" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 -0.05" result="ga"/>
+      <feComposite in="b" in2="ga" operator="in"/>
+    </filter>
+    <!-- mountain facets: keeps the shape, still granulates -->
+    <filter id="f-facet" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="21" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.1" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" seed="9" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 -0.05" result="ga"/>
+      <feComposite in="b" in2="ga" operator="in"/>
+    </filter>
+    <!-- river stroke -->
+    <filter id="f-river" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="0.7"/>
+    </filter>
+    <!-- paper tooth (baked once into a seamless tile by main.js): cold-press cells (~11 x 8 px, wider than tall), lit softly from above.
+         The transfer keeps flat paper at full white (1.15 * sin 44deg * 0.12 + 0.904 = 1);
+         only the shaded dips darken. -->
+    <filter id="f-paper" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0909 0.125" numOctaves="2" seed="3"/>
+      <feDiffuseLighting lighting-color="#ffffff" surfaceScale="1.5" diffuseConstant="1.15">
+        <feDistantLight azimuth="262" elevation="44"/>
+      </feDiffuseLighting>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="0.12" intercept="0.904"/>
+        <feFuncG type="linear" slope="0.12" intercept="0.904"/>
+        <feFuncB type="linear" slope="0.12" intercept="0.904"/>
+      </feComponentTransfer>
+    </filter>
+    <!-- words painted with ink on damp paper: pigment gathered at the edges, an
+         uneven body and a faint bleed into the paper (tuned in experiment 16) -->
+    <filter id="f-ink" x="-4%" y="-25%" width="108%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur id="ink-spread" in="SourceGraphic" stdDeviation="1.5" result="soft"/>
+      <feComponentTransfer in="soft" result="bleed"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="b"/>
+      <feComposite in="SourceGraphic" in2="b" operator="arithmetic" k2="1" k3="-1" result="rim"/>
+      <feComponentTransfer in="rim" result="edge">
+        <feFuncR type="linear" slope="0.55"/><feFuncG type="linear" slope="0.55"/><feFuncB type="linear" slope="0.55"/>
+        <feFuncA type="linear" slope="1.9"/></feComponentTransfer>
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="3" result="blot"/>
+      <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.25 0 0 0 0.125" result="dens"/>
+      <feComposite in="SourceGraphic" in2="dens" operator="in" result="b2"/>
+      <feComponentTransfer in="b2" result="body"><feFuncA type="linear" slope="0.75"/></feComponentTransfer>
+      <feMerge><feMergeNode in="bleed"/><feMergeNode in="body"/><feMergeNode in="edge"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="../game-lang.js"></script>
+<script src="words.js"></script>
+<script src="gl.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
