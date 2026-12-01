@@ -49,20 +49,47 @@ const ser = new XMLSerializer();
 const xmlOf = (n) => ser.serializeToString(n);
 const defsOf = (ids) => ids.map((i) => xmlOf(document.getElementById(i))).join("");
 let pending = 0, dirty = true;
-const fitRes = (w, h, res) => Math.min(res, (Paint.MAXTEX - 2) / w, (Paint.MAXTEX - 2) / h, 4096 / w, 4096 / h);
-// an SVG string rendered into a canvas
-function rasterize(xml, W, H) {
-  pending++;
-  return new Promise((ok) => {
+// Phones and tablets bake at most two thirds as fine as their screen can show
+// (device pixels per world unit: layout()'s scale times the capped pixel ratio,
+// in whichever orientation is larger, so turning the device needs no new bake).
+// Watercolour is soft, so this hardly shows, and it nearly halves the memory an
+// iPhone ran out of. Desktops keep every resolution as it is. ?res=<n> sets
+// the cap by hand (debugging).
+const RES_CAP = (() => {
+  const q = +new URLSearchParams(location.search).get("res");
+  if (q > 0) return q;
+  if (!matchMedia("(pointer: coarse)").matches || matchMedia("(any-pointer: fine)").matches) return Infinity;
+  const a = screen.width, b = screen.height, dpr = Math.min(2, devicePixelRatio || 1);
+  return Math.max(0.75, (2 / 3) * dpr * Math.max(a / 1400, b / 1100, b / 1400, a / 1100));
+})();
+const capRes = (res) => Math.min(res, RES_CAP);
+const fitRes = (w, h, res) => Math.min(capRes(res), (Paint.MAXTEX - 2) / w, (Paint.MAXTEX - 2) / h, 4096 / w, 4096 / h);
+// an SVG string rendered into a canvas. At most RASTER_JOBS at a time: each
+// filtered SVG needs several full-size buffers while it is drawn, and starting
+// all of them at once ran phones out of memory before anything was baked.
+const RASTER_JOBS = 2, rasterQueue = [];
+let rasterRunning = 0;
+function rasterNext() {
+  while (rasterRunning < RASTER_JOBS && rasterQueue.length) {
+    const { xml, W, H, ok } = rasterQueue.shift();
+    rasterRunning++;
     const im = new Image();
+    const done = (c) => {
+      im.onload = im.onerror = null; im.src = ""; // let the decoded bitmap go now
+      rasterRunning--; pending--; ok(c); rasterNext();
+    };
     im.onload = () => {
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
-      try { c.getContext("2d").drawImage(im, 0, 0, W, H); ok(c); } catch (e) { ok(null); }
+      try { c.getContext("2d").drawImage(im, 0, 0, W, H); done(c); } catch (e) { done(null); }
     };
-    im.onerror = () => ok(null);
+    im.onerror = () => done(null);
     im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
-  }).then((c) => { pending--; return c; });
+  }
+}
+function rasterize(xml, W, H) {
+  pending++;
+  return new Promise((ok) => { rasterQueue.push({ xml, W, H, ok }); rasterNext(); });
 }
 // a box's artwork as a texture on sprite s (s gets the box's rectangle)
 function bakeTo(s, x, y, w, h, inner, res) {
@@ -91,7 +118,7 @@ function bakeLarge(s, x, y, w, h, defsIds, artXml, res, bandPx = 600) {
     const xml = `<svg xmlns="${NS}" viewBox="${x} ${by - pad} ${w} ${bh + 2 * pad}" width="${PW}" height="${rows + Math.round(2 * pad * res)}">` +
       `<defs>${defs}</defs>${artXml}</svg>`;
     jobs.push(rasterize(xml, PW, rows + Math.round(2 * pad * res)).then((im) => {
-      if (im) ctx.drawImage(im, 0, Math.round(pad * res), PW, rows, 0, r0, PW, rows);
+      if (im) { ctx.drawImage(im, 0, Math.round(pad * res), PW, rows, 0, r0, PW, rows); im.width = im.height = 0; }
     }));
   }
   Object.assign(s, { x, y, w, h });
@@ -150,6 +177,7 @@ function bake2D(s, nodes, res = 3, pad = 2) {
 }
 // many small parts packed into one texture (shelf packing)
 function atlas2D(items, res = 3) { // items: { s: sprite, nodes, pad }
+  res = capRes(res);
   const W = 2048, P = 2, places = [];
   let x = 0, y = 0, rowH = 0;
   for (const it of items) {
@@ -176,7 +204,7 @@ function atlasSVG(cells, defsXml) {
   const W = 2048, P = 4, places = [];
   let x = 0, y = 0, rowH = 0;
   for (const c of cells) {
-    const w = Math.ceil(c.w * c.res), h = Math.ceil(c.h * c.res);
+    const w = Math.ceil(c.w * capRes(c.res)), h = Math.ceil(c.h * capRes(c.res));
     if (x + w + P > W) { x = 0; y += rowH + P; rowH = 0; }
     places.push({ c, px: x, py: y, w, h });
     x += w + P; rowH = Math.max(rowH, h);
@@ -265,6 +293,7 @@ function brushPrims(strokes, soft) {
 // attach a time map to sprite s once it has its rectangle
 function reveal(s, prims, res, time, blur = prims.blur || 0) {
   if (blur) { res = Math.max(res, 3 / blur); s.blur = blur; s.blurT = prims.blurT || 0; }
+  res = capRes(res);
   const tm = Paint.timeMap({ x: s.x, y: s.y, w: s.w, h: s.h }, res, prims, blur || prims.close || 0);
   if (tm) s.tm = tm;
   else {
@@ -1588,6 +1617,7 @@ const paper = { tex: null, D: 0, loop: 0 };
     const t = document.createElement("canvas");
     t.width = t.height = px;
     t.getContext("2d").drawImage(c, PAD * dpr, PAD * dpr, px, px, 0, 0, px, px);
+    c.width = c.height = 0;
     paper.tex = Paint.texFrom(t, { repeat: true, mip: false });
     dirty = true;
   });
@@ -1723,7 +1753,7 @@ Paint.canvas.addEventListener("webglcontextlost", (e) => {
 
 // handle for the console and the HUD: river.seek(0.4)
 window.river = {
-  tl, seek: (p) => { target = current = p; apply(); },
+  tl, resCap: RES_CAP, seek: (p) => { target = current = p; apply(); },
   get pos() { return current; },
   pause(v) { paused = v; },
   stats: () => ({ ...Paint.stats(), renderMs: +renderMs.toFixed(2), pending }),

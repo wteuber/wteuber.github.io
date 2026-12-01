@@ -207,7 +207,10 @@ const Paint = (() => {
 
   /* ---------- textures ---------- */
   let texBytes = 0;
-  function texFrom(src, { repeat = false, mip = true } = {}) {
+  // A canvas source is emptied after the upload (width and height 0): Safari on
+  // iOS counts every live canvas against a hard memory limit and frees them
+  // only when it collects garbage, which a long bake doesn't wait for.
+  function texFrom(src, { repeat = false, mip = true, keep = false } = {}) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -221,6 +224,7 @@ const Paint = (() => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     t.w = src.width; t.h = src.height;
     texBytes += (t.bytes = src.width * src.height * 4 * (mip ? 1.33 : 1));
+    if (!keep && src instanceof HTMLCanvasElement) src.width = src.height = 0;
     return t;
   }
   // give a texture (or a time map's) back, for art that is rebuilt
