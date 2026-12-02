@@ -797,8 +797,11 @@
     return fn();
   }
 
+  var ALIASES = { l: 'ls -lah' };
+
   var commands = {
     ls: cmdLs,
+    l: function (args) { return cmdLs(['-lah'].concat(args), 'ls'); },
     cd: cmdCd,
     clear: function () { screen.innerHTML = ''; return 0; },
     reset: function () { screen.innerHTML = ''; return 0; },
@@ -925,7 +928,13 @@
       out(args[0].toUpperCase() + '(1)\n\nNAME\n     ' + args[0] + ' -- ' + words(rnd(3, 6)) + '\n\nDESCRIPTION\n     ' + sentence() + ' ' + sentence());
       return 0;
     },
-    which: function (args) { args.forEach(function (a) { out(pick(['/usr/bin/', '/usr/local/bin/', '/opt/homebrew/bin/', '/dev/', '~/.secret/']) + a); }); return 0; },
+    which: function (args) {
+      args.forEach(function (a) {
+        if (Object.prototype.hasOwnProperty.call(ALIASES, a)) out(a + ': aliased to ' + ALIASES[a]);
+        else out(pick(['/usr/bin/', '/usr/local/bin/', '/opt/homebrew/bin/', '/dev/', '~/.secret/']) + a);
+      });
+      return 0;
+    },
     history: function () {
       var fake = ['rm -rf node_modules', 'npm install', 'git push --force', 'sudo !!', 'vim ~/.zshrc', 'exit', ':q', ':wq', 'why', 'cd ../../../..', 'make coffee', 'ls'];
       for (var i = 0; i < rnd(5, 9); i++) out(padL(rnd(100, 9999), 5) + '  ' + pick(fake));
