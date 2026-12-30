@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HNQ41FEKY5"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-HNQ41FEKY5');
+</script>
+<meta name="description" content="A dining chair as an interactive 3D model, measured from two phone videos. Turn it, zoom in, look underneath and show its measurements. In English and German.">
+<meta name="theme-color" content="#7d3a2b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%237d3a2b'/%3E%3Cpath d='M22 12v40M22 34h20v18M22 14h4v20' fill='none' stroke='%23f0bd68' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Oak dining chair</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:#7d3a2b;color:#fff3e4;font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,#a9553f 0,#874031 50%,#602a20 100%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+canvas:active{cursor:grabbing}
+header{position:fixed;left:max(20px,3vw);top:max(16px,2.4vw);pointer-events:none}
+h1{margin:0;font-size:clamp(26px,4vw,42px);line-height:1.05;font-weight:600;letter-spacing:-.01em}
+header p{margin:6px 0 0;max-width:290px}
+nav{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px;pointer-events:none}
+nav div{display:flex;flex-wrap:wrap;justify-content:center;background:#3d1a13;border-radius:14px;padding:4px;pointer-events:auto}
+button{font:inherit;color:inherit;touch-action:manipulation;min-width:44px;background:none;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#5c2a1f}
+button[aria-pressed=true]{background:#f0bd68;color:#2c120c}
+:focus-visible{outline:3px solid #fff3e4;outline-offset:2px}
+#tags span{position:fixed;left:0;top:0;background:#fff3e4;color:#2c120c;border-radius:7px;padding:2px 9px;font-weight:600;white-space:nowrap;pointer-events:none}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+[hidden]{display:none!important}
+#lang{position:fixed;right:max(16px,3vw);top:max(14px,2.2vw);display:flex;background:#3d1a13;border-radius:14px;padding:4px}
+header{max-width:calc(100% - 150px)}
+@media(max-width:560px){button{padding:0 11px;font-size:15px}header p{font-size:14px;max-width:none}}
+@media(max-width:480px){#views{display:grid;grid-template-columns:repeat(3,1fr)}#tags span{font-size:14px}}
+/* phone on its side: the buttons go to the right, so the chair gets the full height */
+@media(max-height:480px) and (orientation:landscape){
+  header{left:max(16px,env(safe-area-inset-left,0px));max-width:150px}h1{font-size:19px;line-height:1.15}header p{font-size:13px}
+  #lang{right:max(12px,env(safe-area-inset-right,0px));top:10px}
+  nav{left:auto;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));padding:0;flex-direction:column;align-items:flex-end;width:max-content}
+  #views{display:grid;grid-template-columns:repeat(2,1fr)}button{padding:0 11px;font-size:15px}#tags span{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" tabindex="0" data-ta="canvas"></canvas></div>
+<header><h1 data-t="title"></h1><p data-t="hint"></p></header>
+<div id="lang" role="group" aria-label="Language / Sprache"><button data-lang="en" aria-label="English">EN</button><button data-lang="de" aria-label="Deutsch">DE</button></div>
+<div id="tags" hidden></div>
+<p id="msg" role="status" data-t="loading"></p>
+<nav data-ta="controls"><div id="views"></div><div><button id="spin" aria-pressed="false" data-t="spin"></button><button id="size" aria-pressed="false" data-t="size"></button></div></nav>
+<script src="../game-lang.js"></script>
+<script src="three.min.js"></script>
+<script>
+(() => {      // not a bare block: Safari 17.0 loses the constants for functions declared in one
+const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches;
+const TEXTS = {
+  en: {title: 'Oak dining chair', hint: 'Drag to turn, ' + (TOUCH ? 'pinch' : 'scroll or pinch') + ' to zoom', loading: 'Loading the chair…', controls: 'Viewer controls',
+    canvas: '3D model of the chair. Arrow keys turn it, plus and minus zoom.', spin: 'Spin', size: 'Measurements',
+    corner: 'Corner', front: 'Front', side: 'Side', back: 'Back', top: 'Top', below: 'Below',
+    wide: '{n} cm wide', deep: '{n} cm deep', high: '{n} cm high', seat: 'Seat about 49 cm',
+    nogl: 'This browser can’t show 3D graphics. Try another one, or turn on hardware acceleration.', broken: 'The chair could not be loaded. Please reload the page.'},
+  de: {title: 'Esszimmerstuhl aus Eiche', hint: 'Ziehen zum Drehen, ' + (TOUCH ? '' : 'scrollen oder ') + 'zwei Finger zum Zoomen', loading: 'Der Stuhl wird geladen …', controls: 'Ansicht steuern',
+    canvas: '3D-Modell des Stuhls. Pfeiltasten drehen ihn, Plus und Minus zoomen.', spin: 'Drehen', size: 'Maße',
+    corner: 'Schräg', front: 'Vorne', side: 'Seite', back: 'Hinten', top: 'Oben', below: 'Unten',
+    wide: '{n} cm breit', deep: '{n} cm tief', high: '{n} cm hoch', seat: 'Sitz etwa 49 cm',
+    nogl: 'Dieser Browser kann keine 3D-Grafik anzeigen. Probier einen anderen oder schalte die Hardwarebeschleunigung ein.', broken: 'Der Stuhl konnte nicht geladen werden. Bitte lade die Seite neu.'}
+};
+let lang = 'en', relabel = () => {}, resize = () => {};
+const $ = i => document.getElementById(i), T = THREE, rad = Math.PI / 180;
+// name: [turn around the chair, height above the horizon] in degrees; 0 = straight at the front
+const VIEWS = {corner: [35, 18], front: [0, 8], side: [90, 6], back: [180, 8], top: [0, 89], below: [35, -42]};
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fail = key => { $('msg').hidden = false; $('msg').dataset.t = key; $('msg').textContent = TEXTS[lang][key]; };
+
+$('views').innerHTML = Object.keys(VIEWS).map(n => `<button aria-pressed="false" data-view="${n}" data-t="${n}"></button>`).join('');
+const title = () => { document.title = TEXTS[lang].title; };
+lang = GameLang.init(TEXTS, l => { lang = l; title(); relabel(); resize(); });
+title();
+
+function start() {
+  const canvas = $('view');
+  let gl;
+  try { gl = new T.WebGLRenderer({canvas, antialias: true, alpha: true}); }
+  catch (e) { return fail('nogl'); }
+  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+  gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
+  gl.toneMapping = T.NeutralToneMapping; gl.toneMappingExposure = 1;
+
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 30), orbit = new T.OrbitControls(cam, canvas);
+  scene.environment = new T.PMREMGenerator(gl).fromScene(new T.RoomEnvironment(), .04).texture;
+  scene.environmentIntensity = .5;
+  const key = new T.DirectionalLight(0xfff1e0, 2.3); key.position.set(-1.4, 2.6, 1.9); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -.0004; key.shadow.normalBias = .004;
+  Object.assign(key.shadow.camera, {left: -1, right: 1, top: 1, bottom: -1, near: .5, far: 6});
+  const under = new T.DirectionalLight(0xffe2c4, .9); under.position.set(1, -2, 1.2);      // only used when looking from below
+  const fill = new T.DirectionalLight(0xffe6d2, 1.1); fill.position.set(1.6, 1.5, -2.4);   // opens up the shaded back
+  scene.add(key, key.target, under, fill);
+  // floor: catches the shadow, invisible from below
+  const floor = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({opacity: .38, color: 0x1e0805}));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  orbit.enableDamping = !calm; orbit.dampingFactor = .08; orbit.minDistance = .35; orbit.maxDistance = 6; orbit.autoRotateSpeed = 1.6;
+
+  let chair, box, mid, move = null, dirty = true;
+  const lines = new T.Group(); lines.visible = false; scene.add(lines);
+  let tags = [];
+
+  // the part of the screen that the texts and buttons leave free for the chair
+  let area = {l: 0, r: 1, t: 0, b: 1, w: 1, h: 1};
+  function measureArea() {
+    const w = innerWidth, h = innerHeight, box = q => document.querySelector(q).getBoundingClientRect();
+    const head = box('header'), nav = box('nav'), sideways = nav.left > w / 2;      // buttons at the right: phone on its side
+    area = sideways ? {l: head.right, r: nav.left, t: 8, b: h - 8} : {l: 0, r: w, t: w < 620 ? head.bottom : 12, b: nav.top - 8};
+    area.w = Math.max(80, area.r - area.l); area.h = Math.max(80, area.b - area.t);
+  }
+  // distance at which the whole chair (and its measurements) fits into that area
+  const fit = () => Math.max(1.28 / area.h, 1.05 / area.w) * innerHeight / (2 * Math.tan(cam.fov * rad / 2));
+  function go(name) {
+    const [az, el] = VIEWS[name], to = new T.Spherical(fit(), (90 - el) * rad, az * rad);
+    const from = new T.Spherical().setFromVector3(cam.position.clone().sub(orbit.target)), t0 = orbit.target.clone();
+    let d = (to.theta - from.theta) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+    spin(false); mark(name);
+    move = {from, to, d, t0, at: performance.now(), ms: calm ? 0 : 800};
+  }
+  const mark = n => document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === n));
+  function spin(on) { orbit.autoRotate = on; $('spin').setAttribute('aria-pressed', on); if (on) { move = null; mark(''); } }
+  function step(now) {
+    if (!move) return;
+    const p = move.ms ? Math.min(1, (now - move.at) / move.ms) : 1, k = p * p * (3 - 2 * p), {from, to, d, t0} = move;
+    orbit.target.lerpVectors(t0, mid, k);
+    cam.position.setFromSpherical(new T.Spherical(from.radius + (to.radius - from.radius) * k, from.phi + (to.phi - from.phi) * k, from.theta + d * k)).add(orbit.target);
+    if (p === 1) move = null;
+    dirty = true;
+  }
+
+  function measure() {                       // dimension lines, in metres; +z is the front
+    const {min: a, max: b} = box, g = .07, seat = .49, mat = new T.LineBasicMaterial({color: 0xfff3e4}), v = (...p) => new T.Vector3(...p);
+    const add = (p, q, tick, key, n, at = .5) => {
+      const pts = [p, q, p.clone().sub(tick), p.clone().add(tick), q.clone().sub(tick), q.clone().add(tick)];
+      lines.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), mat));
+      const s = document.createElement('span'); $('tags').append(s); tags.push([s, p.clone().lerp(q, at), key, n]);
+    };
+    const t = .015;
+    add(v(a.x, .002, b.z + g), v(b.x, .002, b.z + g), v(0, 0, t), 'wide', b.x - a.x);
+    add(v(b.x + g, .002, a.z), v(b.x + g, .002, b.z), v(t, 0, 0), 'deep', b.z - a.z);
+    add(v(a.x - g, 0, a.z), v(a.x - g, b.y, a.z), v(t, 0, 0), 'high', b.y, .8);
+    add(v(a.x - g, 0, b.z), v(a.x - g, seat, b.z), v(t, 0, 0), 'seat');
+    relabel();
+  }
+  relabel = () => {
+    const cm = n => (n * 100).toLocaleString(lang, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+    for (const [s, , key, n] of tags) s.textContent = GameLang.t(TEXTS[lang][key], n ? {n: cm(n)} : {});
+    dirty = true;
+  };
+  function placeTags() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    for (const [s, p] of tags) {
+      const q = p.clone().project(cam), hw = s.offsetWidth / 2 + 6;
+      const x = Math.max(area.l + hw, Math.min(area.r - hw, (q.x + 1) / 2 * w)), y = Math.max(area.t + 14, Math.min(area.b - 14, (1 - q.y) / 2 * h));
+      s.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+    }
+  }
+
+  let fitted = 0;                            // the fitting distance for the last known screen
+  resize = () => {
+    const w = innerWidth, h = innerHeight;
+    measureArea();
+    const now = fit(), k = fitted ? now / fitted : 1; fitted = now;
+    gl.setSize(w, h, false); cam.aspect = w / h;
+    cam.setViewOffset(w, h, w / 2 - (area.l + area.r) / 2, h / 2 - (area.t + area.b) / 2, w, h); cam.updateProjectionMatrix();       // centre the chair in the free area
+    if (mid) cam.position.sub(orbit.target).multiplyScalar(k).add(orbit.target);
+    if (move) { move.from.radius *= k; move.to.radius *= k; }
+    dirty = true;
+  };
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    step(now);
+    if (orbit.update()) dirty = true;
+    if (!dirty) return;
+    dirty = false;
+    under.visible = cam.position.y < 0;
+    gl.render(scene, cam);
+    if (lines.visible) placeTags();
+  }
+
+  new T.GLTFLoader().load('chair.glb', g => {
+    chair = g.scene;
+    chair.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+      if (o.material.name === 'Oak') o.material.color.setRGB(1, .9, .84);      // white light makes the oak look greenish; warm it
+      for (const m of ['map', 'normalMap']) if (o.material[m]) o.material[m].anisotropy = gl.capabilities.getMaxAnisotropy(); });
+    scene.add(chair);
+    box = new T.Box3().setFromObject(chair, true); mid = box.getCenter(new T.Vector3());
+    key.position.add(mid); key.target.position.copy(mid); orbit.target.copy(mid);
+    resize(); measure();
+    const ask = new URLSearchParams(location.search).get('view'), first = Object.hasOwn(VIEWS, ask) ? ask : 'corner', [az, el] = VIEWS[first];   // ?view=below starts there
+    cam.position.setFromSphericalCoords(fit(), (90 - el) * rad, az * rad).add(mid); mark(first);
+    $('msg').hidden = true; requestAnimationFrame(frame);
+    document.documentElement.dataset.ready = '1';
+  }, undefined, () => fail('broken'));
+
+  $('views').onclick = e => { if (mid && e.target.dataset.view) go(e.target.dataset.view); };
+  $('spin').onclick = () => spin(!orbit.autoRotate);
+  $('size').onclick = e => { lines.visible = !lines.visible; $('tags').hidden = !lines.visible; e.target.setAttribute('aria-pressed', lines.visible); dirty = true; };
+  orbit.addEventListener('change', () => { dirty = true; });      // zooming moves the camera between two frames
+  orbit.addEventListener('start', () => { move = null; spin(false); mark(''); });
+  canvas.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;      // leave browser shortcuts alone
+    const s = new T.Spherical().setFromVector3(cam.position.clone().sub(orbit.target)), k = e.key;
+    if (k === 'ArrowLeft') s.theta -= .12; else if (k === 'ArrowRight') s.theta += .12;
+    else if (k === 'ArrowUp') s.phi -= .1; else if (k === 'ArrowDown') s.phi += .1;
+    else if (k === '+' || k === '=') s.radius *= .9; else if (k === '-') s.radius *= 1.1; else return;
+    e.preventDefault(); move = null; mark(''); s.radius = Math.max(.35, Math.min(6, s.radius)); s.makeSafe();
+    cam.position.setFromSpherical(s).add(orbit.target); dirty = true;
+  });
+  addEventListener('resize', () => resize());
+  canvas.addEventListener('webglcontextrestored', () => location.reload());      // phones may drop the graphics of a page in the background
+}
+setTimeout(start, 30);                       // let the loading text paint first
+})();
+</script></body></html>

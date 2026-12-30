@@ -1,0 +1,37 @@
+{% comment %}
+  A picture of the 3D dining chair (/public/dining-chair/), linked to the interactive page.
+  Params: img, alt (the picture), label (text of the button under the picture),
+          view (optional: the side to start from: corner, front, side, back, top or below).
+  The page's language is added as ?lang=, so the chair opens in it.
+  A click on the picture or the button sends the same play_game event as the games.
+{% endcomment %}
+{%- include i18n.html -%}
+{%- capture dc_url -%}{{ '/public/dining-chair/' | relative_url }}?lang={{ lang }}{% if include.view %}&amp;view={{ include.view }}{% endif %}{%- endcapture -%}
+{% unless dining_chair_assets %}{% assign dining_chair_assets = true %}
+<style>
+.dc3d{margin:1.6rem auto 2.2rem;text-align:center}
+.dc3d__pic{display:block;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgb(0 0 0 / .12),0 6px 18px rgb(60 26 19 / .12)}
+.dc3d__pic img{display:block;width:100%;height:auto;margin:0}
+.dc3d__go{
+  display:inline-block;margin-top:1rem;padding:.55em 1.5em;border-radius:999px;
+  background:#874031;color:#fff3e4 !important;text-decoration:none !important;
+  font-size:1.05rem;letter-spacing:.02em;box-shadow:0 2px 6px rgb(60 26 19 / .25);transition:background .15s,transform .15s;
+}
+.dc3d__go:hover{background:#602a20;transform:translateY(-1px)}
+.dc3d__go:focus-visible,.dc3d__pic:focus-visible{outline:3px dashed #8c8c8c;outline-offset:4px}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.dc3d a').forEach(function (a) {
+    function track(e) {
+      if ((e.type === 'click' || e.button === 1) && window.gtag) gtag('event', 'play_game', { game: 'dining-chair', link_url: a.href });
+    }
+    a.addEventListener('click', track); a.addEventListener('auxclick', track);
+  });
+});
+</script>
+{% endunless %}
+<figure class="dc3d">
+  <a class="dc3d__pic" href="{{ dc_url }}" target="_blank" rel="noopener"><img src="{{ include.img | relative_url }}" alt="{{ include.alt }}" loading="lazy"></a>
+  {%- if include.label %}<a class="dc3d__go" href="{{ dc_url }}" target="_blank" rel="noopener">{{ include.label }}</a>{% endif %}
+</figure>

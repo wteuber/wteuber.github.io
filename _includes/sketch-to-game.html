@@ -2,9 +2,11 @@
   Before/after slider: the paper sketch on the left of the handle, the finished game on the right,
   followed by a hand-drawn "play" button.
   Params: sketch, game (image URLs, same aspect ratio), ratio (CSS aspect-ratio, e.g. "1 / 1"),
-          sketch_alt, game_alt, url (link to the game; the page's language is added as
+          sketch_alt, game_alt, url (link to the game, leave out for no button; the page's language is added as
           ?lang= so the game opens in it), label (button text),
-          game_id (optional analytics name for the play_game event; defaults to label).
+          game_id (optional analytics name for the play_game event; defaults to label),
+          left_tag, right_tag, slider_label, slider_hint (optional: replace the words "sketch",
+          "game" and the slider's texts, to compare something else).
 {% endcomment %}
 {%- include i18n.html -%}
 {% unless sketch_to_game_assets %}{% assign sketch_to_game_assets = true %}
@@ -111,11 +113,13 @@ document.addEventListener('DOMContentLoaded', function () {
   <div class="stg__frame" style="aspect-ratio:{{ include.ratio }}">
     <img src="{{ include.game }}" alt="{{ include.game_alt }}" loading="lazy">
     <img class="stg__sketch" src="{{ include.sketch }}" alt="{{ include.sketch_alt }}" loading="lazy">
-    <span class="stg__tag stg__tag--sketch">{{ t.sketch }}</span>
-    <span class="stg__tag stg__tag--game">{{ t.game }}</span>
-    <input class="stg__range" type="range" min="0" max="100" step="0.5" value="50" aria-label="{{ t.slider_label }}">
+    <span class="stg__tag stg__tag--sketch">{{ include.left_tag | default: t.sketch }}</span>
+    <span class="stg__tag stg__tag--game">{{ include.right_tag | default: t.game }}</span>
+    <input class="stg__range" type="range" min="0" max="100" step="0.5" value="50" aria-label="{{ include.slider_label | default: t.slider_label }}">
     <span class="stg__line"><span class="stg__knob" aria-hidden="true"><svg viewBox="0 0 26 14"><path d="M2 7.3C9 6.6 17 7.4 24 6.8M6.5 2.6 2 7.3l4.6 4.3M19.6 2.4 24 6.8l-4.3 4.6"/></svg></span></span>
   </div>
-  <p class="stg__hint">{{ t.slider_hint }}</p>
+  <p class="stg__hint">{{ include.slider_hint | default: t.slider_hint }}</p>
+  {%- if include.url %}
   <a class="stg__play" href="{{ include.url }}{% if include.url contains '?' %}&amp;{% else %}?{% endif %}lang={{ lang }}" data-game="{{ include.game_id | default: include.label }}" target="_blank" rel="noopener">{{ include.label }}<svg viewBox="0 0 22 14" aria-hidden="true"><path d="M2 7.4C8 6.7 14 7.3 20 6.9M14.6 2.2 20 6.9l-5.2 4.8"/></svg></a>
+  {%- endif %}
 </div>
