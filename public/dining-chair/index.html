@@ -167,12 +167,15 @@ function start() {
     }
   }
 
+  let fitted = 0;                            // the fitting distance for the last known screen
   resize = () => {
-    const w = innerWidth, h = innerHeight, old = fit();
+    const w = innerWidth, h = innerHeight;
     measureArea();
+    const now = fit(), k = fitted ? now / fitted : 1; fitted = now;
     gl.setSize(w, h, false); cam.aspect = w / h;
     cam.setViewOffset(w, h, w / 2 - (area.l + area.r) / 2, h / 2 - (area.t + area.b) / 2, w, h); cam.updateProjectionMatrix();       // centre the chair in the free area
-    if (mid) cam.position.sub(orbit.target).multiplyScalar(fit() / old).add(orbit.target);
+    if (mid) cam.position.sub(orbit.target).multiplyScalar(k).add(orbit.target);
+    if (move) { move.from.radius *= k; move.to.radius *= k; }
     dirty = true;
   };
 
@@ -208,6 +211,7 @@ function start() {
   orbit.addEventListener('change', () => { dirty = true; });      // zooming moves the camera between two frames
   orbit.addEventListener('start', () => { move = null; spin(false); mark(''); });
   canvas.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;      // leave browser shortcuts alone
     const s = new T.Spherical().setFromVector3(cam.position.clone().sub(orbit.target)), k = e.key;
     if (k === 'ArrowLeft') s.theta -= .12; else if (k === 'ArrowRight') s.theta += .12;
     else if (k === 'ArrowUp') s.phi -= .1; else if (k === 'ArrowDown') s.phi += .1;
